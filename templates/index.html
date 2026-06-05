@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LocalChain Wallet</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <header class="hero">
+            <div>
+                <p class="eyebrow">Hardhat + Flask + web3.py</p>
+                <h1>LocalChain Wallet</h1>
+                <p>Wallet local pentru transfer ETH, mesaje in blockchain si istoric tranzactii.</p>
+            </div>
+            <div class="status {{ 'ok' if connection_ok else 'bad' }}">
+                {{ 'Conectat la Hardhat' if connection_ok else 'Neconectat' }}
+            </div>
+        </header>
+
+        {% if error %}
+            <section class="alert error">{{ error }}</section>
+        {% endif %}
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <section class="alert {{ category }}">{{ message }}</section>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h2>Conturi Hardhat</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Adresa</th>
+                            <th>Balanta</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for account in accounts %}
+                        <tr>
+                            <td>{{ account.index }}</td>
+                            <td class="mono">{{ account.address }}</td>
+                            <td>{{ '%.4f'|format(account.balance) }} ETH</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="grid">
+            <form class="card" method="post" action="/send">
+                <h2>Transfer ETH</h2>
+                <label>Cont expeditor</label>
+                <input name="sender" type="number" min="0" value="0" required>
+                <label>Cont destinatar</label>
+                <input name="receiver" type="number" min="0" value="1" required>
+                <label>Suma ETH</label>
+                <input name="amount" type="number" step="0.0001" value="0.5" required>
+                <button type="submit">Trimite ETH</button>
+            </form>
+
+            <form class="card" method="post" action="/message">
+                <h2>Scrie mesaj</h2>
+                <label>Cont expeditor</label>
+                <input name="sender" type="number" min="0" value="0" required>
+                <label>Cont destinatar</label>
+                <input name="receiver" type="number" min="0" value="1" required>
+                <label>Mesaj</label>
+                <textarea name="message" rows="4" required>Salut din LocalChain Wallet!</textarea>
+                <button type="submit">Stocheaza mesaj</button>
+            </form>
+        </section>
+
+        <section class="grid">
+            <form class="card" method="post" action="/read">
+                <h2>Citeste mesaj dupa TX hash</h2>
+                <label>TX hash</label>
+                <input name="tx_hash" class="mono" placeholder="0x..." required>
+                <button type="submit">Citeste</button>
+            </form>
+
+            <form class="card" method="post" action="/history">
+                <h2>Istoric tranzactii</h2>
+                <label>Index cont</label>
+                <input name="account" type="number" min="0" value="0" required>
+                <button type="submit">Afiseaza istoric</button>
+            </form>
+        </section>
+
+        {% if read_result %}
+        <section class="card result">
+            <h2>Mesaj recuperat</h2>
+            <p><strong>Mesaj:</strong> {{ read_result.message }}</p>
+            <p><strong>Block:</strong> {{ read_result.block_number }}</p>
+            <p><strong>From:</strong> <span class="mono">{{ read_result.from }}</span></p>
+            <p><strong>To:</strong> <span class="mono">{{ read_result.to }}</span></p>
+        </section>
+        {% endif %}
+
+        {% if history_result is defined %}
+        <section class="card">
+            <h2>Istoric cont #{{ selected_account }}</h2>
+            {% if history_result %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Block</th>
+                            <th>TX</th>
+                            <th>From</th>
+                            <th>To</th>
+                            <th>ETH</th>
+                            <th>Data</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in history_result %}
+                        <tr>
+                            <td>{{ tx.block_number }}</td>
+                            <td class="mono small">{{ tx.tx_hash }}</td>
+                            <td class="mono small">{{ tx.from }}</td>
+                            <td class="mono small">{{ tx.to }}</td>
+                            <td>{{ tx.value_eth }}</td>
+                            <td>{{ tx.data }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <p>Nu exista tranzactii pentru acest cont.</p>
+            {% endif %}
+        </section>
+        {% endif %}
+    </main>
+</body>
+</html>
